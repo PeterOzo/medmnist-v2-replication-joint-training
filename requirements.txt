@@ -1,0 +1,10 @@
+# Joint training (joint_training/)
+torch>=2.8
+torchvision
+medmnist==3.0.2
+scikit-learn
+numpy
+# Summary tables (joint_training/results/summarise_results.py)
+pandas
+# Replication of the 3D baselines with the authors' code only
+ACSConv==0.1.1

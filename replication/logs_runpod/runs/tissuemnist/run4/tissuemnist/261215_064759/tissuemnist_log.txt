@@ -1,0 +1,4 @@
+tissuemnist
+train  auc: 0.94615  acc: 0.71045
+val  auc: 0.92579  acc: 0.66992
+test  auc: 0.92783  acc: 0.66923

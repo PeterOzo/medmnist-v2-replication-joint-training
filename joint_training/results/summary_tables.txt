@@ -1,0 +1,75 @@
+1. Mean over the datasets each run covers
+
+                                                                                               student_test_auc  student_test_acc  teacher_test_auc  teacher_test_acc
+setting                                                    run                                                                                                       
+(i) one 2D model, cyclic schedule                          j12_cyclic_seed1                              0.9202            0.8211            0.9218            0.8233
+(i) one 2D model, mixed schedule                           j12_mixed_seed1                               0.9210            0.8237            0.9227            0.8238
+(ii) + per-dataset stopping                                j6_dstop_seed1                                0.8492            0.7881            0.8726            0.7979
+(ii) + weight decay and augmentation                       j6_reg_seed1                                  0.9195            0.8480            0.9213            0.8478
+                                                           j6_reg_seed2                                  0.9227            0.8472            0.9230            0.8508
+                                                           j6_reg_seed3                                  0.9170            0.8535            0.9166            0.8473
+(ii) + weight decay, augmentation and per-dataset stopping j6_reg_dstop_seed1                            0.8710            0.7802            0.8919            0.8093
+(ii) control: ACS convolutions                             j6acs_mixed_seed1                             0.8179            0.7871            0.8478            0.7904
+(ii) one 3D model, cyclic                                  j6_cyclic_seed1                               0.8371            0.7963            0.8446            0.6613
+(ii) one 3D model, mixed                                   j6_mixed_seed1                                0.8439            0.7916            0.8575            0.7844
+                                                           j6_mixed_seed2                                0.8381            0.7352            0.8556            0.7983
+                                                           j6_mixed_seed3                                0.8353            0.7751            0.8628            0.8133
+(iii) control: 2D and 3D trunks untied                     j18untied_mixed_seed1                         0.8868            0.8048            0.8979            0.8110
+(iii) one model for all 18, tied 2D/ACS weights            j18_mixed_seed1                               0.8933            0.8137            0.8951            0.8091
+single-task, this code, no regularisation                  single_plain_adrenalmnist3d_seed1             0.8045            0.4463            0.7861            0.2315
+                                                           single_plain_fracturemnist3d_seed1            0.7545            0.5208            0.6353            0.4458
+                                                           single_plain_nodulemnist3d_seed1              0.8917            0.8484            0.8772            0.8548
+                                                           single_plain_organmnist3d_seed1               0.9965            0.9213            0.9950            0.9016
+                                                           single_plain_synapsemnist3d_seed1             0.7293            0.7301            0.6846            0.7131
+                                                           single_plain_vesselmnist3d_seed1              0.9256            0.9084            0.9072            0.9188
+single-task, this code, weight decay and augmentation      single_reg_adrenalmnist3d_seed1               0.9017            0.8255            0.8790            0.2315
+                                                           single_reg_adrenalmnist3d_seed2               0.9050            0.8423            0.8584            0.2315
+                                                           single_reg_adrenalmnist3d_seed3               0.8008            0.7785            0.9083            0.8289
+                                                           single_reg_fracturemnist3d_seed1              0.8054            0.6125            0.8008            0.5875
+                                                           single_reg_fracturemnist3d_seed2              0.7624            0.5583            0.8159            0.6292
+                                                           single_reg_fracturemnist3d_seed3              0.7737            0.5917            0.7916            0.6125
+                                                           single_reg_nodulemnist3d_seed1                0.8652            0.8677            0.9083            0.8807
+                                                           single_reg_nodulemnist3d_seed2                0.9314            0.8774            0.9222            0.8774
+                                                           single_reg_nodulemnist3d_seed3                0.9360            0.8742            0.9346            0.8774
+                                                           single_reg_organmnist3d_seed1                 0.9951            0.8918            0.9986            0.9426
+                                                           single_reg_organmnist3d_seed2                 0.9942            0.8951            0.9987            0.9541
+                                                           single_reg_organmnist3d_seed3                 0.9951            0.9016            0.9970            0.9230
+                                                           single_reg_synapsemnist3d_seed1               0.9665            0.9204            0.9711            0.9261
+                                                           single_reg_synapsemnist3d_seed2               0.9734            0.9233            0.9756            0.9290
+                                                           single_reg_synapsemnist3d_seed3               0.9710            0.9119            0.9658            0.9261
+                                                           single_reg_vesselmnist3d_seed1                0.9458            0.9424            0.9505            0.9450
+                                                           single_reg_vesselmnist3d_seed2                0.9365            0.9424            0.9497            0.9450
+                                                           single_reg_vesselmnist3d_seed3                0.9127            0.9215            0.9281            0.9136
+
+2. Settings with several seeds: mean and SD over seeds of the per-seed means (student)
+
+                                      seeds  auc_mean  auc_sd  acc_mean  acc_sd
+setting                                                                        
+(ii) + weight decay and augmentation      3    0.9197  0.0028    0.8496  0.0035
+(ii) one 3D model, mixed                  3    0.8391  0.0044    0.7673  0.0290
+
+3. Single-task controls on the six 3D datasets (one model per dataset; seed taken from the run name)
+
+                                                            student_test_auc  student_test_acc
+setting                                               seed                                    
+single-task, this code, no regularisation             1               0.8504            0.7292
+single-task, this code, weight decay and augmentation 1               0.9133            0.8434
+                                                      2               0.9172            0.8398
+                                                      3               0.8982            0.8299
+
+                                                      student_test_auc       student_test_acc       
+                                                                  mean   std             mean    std
+setting                                                                                             
+single-task, this code, no regularisation                       0.8504   NaN           0.7292    NaN
+single-task, this code, weight decay and augmentation           0.9096  0.01           0.8377  0.007
+
+4. Regularised 3D models, per dataset: mean and SD over three seeds of test AUC
+
+                 mean_single  std_single  mean_joint  std_joint  joint_minus_single
+dataset                                                                            
+AdrenalMNIST3D        0.8692      0.0592      0.9038     0.0024              0.0347
+FractureMNIST3D       0.7805      0.0223      0.7862     0.0102              0.0057
+NoduleMNIST3D         0.9109      0.0396      0.9296     0.0053              0.0187
+OrganMNIST3D          0.9948      0.0005      0.9975     0.0003              0.0027
+SynapseMNIST3D        0.9703      0.0035      0.9450     0.0116             -0.0253
+VesselMNIST3D         0.9317      0.0171      0.9562     0.0074              0.0245

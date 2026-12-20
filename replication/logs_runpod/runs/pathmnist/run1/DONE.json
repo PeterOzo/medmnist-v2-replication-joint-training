@@ -1,0 +1,14 @@
+{
+  "dataset": "pathmnist",
+  "run": "run1",
+  "command": "train_and_eval_pytorch.py --data_flag pathmnist --model_flag resnet50 --resize --as_rgb --download --num_epochs 100 --batch_size 128 --output_root /root/medmnist_out/pathmnist/run1 --run run1",
+  "epochs": 100,
+  "val_auc": 0.99985,
+  "val_acc": 0.9921,
+  "test_auc": 0.99087,
+  "test_acc": 0.87298,
+  "wall_time_hours": 7.318,
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "torch": "2.8.0+cu129",
+  "cpu_threads": 6
+}

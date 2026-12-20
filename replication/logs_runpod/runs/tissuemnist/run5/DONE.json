@@ -1,0 +1,14 @@
+{
+  "dataset": "tissuemnist",
+  "run": "run5",
+  "command": "train_and_eval_pytorch.py --data_flag tissuemnist --model_flag resnet50 --resize --as_rgb --download --num_epochs 100 --batch_size 128 --output_root /root/medmnist_out/tissuemnist/run5 --run run5",
+  "epochs": 100,
+  "val_auc": 0.93093,
+  "val_acc": 0.67703,
+  "test_auc": 0.93208,
+  "test_acc": 0.67682,
+  "wall_time_hours": 13.498,
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "torch": "2.8.0+cu129",
+  "cpu_threads": 6
+}

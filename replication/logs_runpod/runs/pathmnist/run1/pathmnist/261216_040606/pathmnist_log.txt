@@ -1,0 +1,4 @@
+pathmnist
+train  auc: 1.00000  acc: 0.99999
+val  auc: 0.99985  acc: 0.99210
+test  auc: 0.99087  acc: 0.87298

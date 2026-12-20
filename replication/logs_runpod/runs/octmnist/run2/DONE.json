@@ -1,0 +1,14 @@
+{
+  "dataset": "octmnist",
+  "run": "run2",
+  "command": "train_and_eval_pytorch.py --data_flag octmnist --model_flag resnet50 --resize --as_rgb --download --num_epochs 100 --batch_size 128 --output_root /root/medmnist_out/octmnist/run2 --run run2",
+  "epochs": 100,
+  "val_auc": 0.97984,
+  "val_acc": 0.9351,
+  "test_auc": 0.95695,
+  "test_acc": 0.767,
+  "wall_time_hours": 6.771,
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "torch": "2.8.0+cu129",
+  "cpu_threads": 6
+}

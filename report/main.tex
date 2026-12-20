@@ -1,0 +1,612 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{amsmath,amssymb}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=2pt,topsep=4pt}
+\emergencystretch=3em
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\title{Pre-warm-up exercise: replicating MedMNIST v2 and\\ one model across all 18 datasets}
+\author{Peter Chika Ozo-ogueji}
+\date{December 2026}
+
+\begin{document}
+\sloppy
+\maketitle
+
+\begin{abstract}
+\noindent
+Steps (a) and (b): I trained the authors' ResNet-50 (224) on each of the 12 MedMNIST2D datasets and their
+ResNet-50\,+\,3D on each of the 6 MedMNIST3D datasets, five times each (90 runs), using the released code
+without changes to the method. On ChestMNIST my mean AUC is 0.771 against 0.773 in the paper and my mean
+accuracy is 0.947 against 0.948, both within the 1\% target. Across all 18 datasets, 27 of 36 metric means
+are within 0.01 of the paper; nine fall short, and six of those nine are within one standard deviation of
+my own five runs. Step (c): I propose one ResNet-50 trunk with a separate head and separate batch-normalization
+statistics for each dataset, a moving-average teacher, and, for 2D and 3D together, one set of convolution weights used as 2D or ACS convolutions.
+I implemented and trained it. One model for the 12 2D datasets matches twelve single-task models (mean AUC 0.921 against 0.919, one seed). One model
+for the 6 3D datasets was 0.02 AUC below single-task training until I added weight decay and augmentation; with them it reaches 0.920 $\pm$ 0.003
+against 0.910 $\pm$ 0.010 for six equally regularized single-task models (three seeds each). One model for all 18 datasets keeps the 2D performance
+but loses 0.027 AUC on the 3D datasets, mostly on SynapseMNIST3D. The 18-dataset model has not yet been retrained with the regularization.
+\end{abstract}
+
+\section{Setup for steps (a) and (b)}
+
+\paragraph{Code.} I ran the code released by the authors at \url{https://github.com/MedMNIST/experiments},
+pinned at commit \code{70b6b3a}. I wrote no training code. The commands were:
+\begin{itemize}
+\item 2D: \code{train\_and\_eval\_pytorch.py -{}-data\_flag <flag> -{}-model\_flag resnet50 -{}-resize -{}-as\_rgb -{}-download -{}-num\_epochs 100 -{}-batch\_size 128}
+\item 3D: the same script in \code{MedMNIST3D} with \code{-{}-model\_flag resnet50 -{}-conv Conv3d -{}-pretrained\_3d i3d -{}-as\_rgb -{}-download -{}-num\_epochs 100 -{}-batch\_size 32}, adding \code{-{}-shape\_transform} for AdrenalMNIST3D and VesselMNIST3D as the authors do.
+\end{itemize}
+These settings follow the paper \cite{medmnist}: cross-entropy loss (binary cross-entropy for the multi-label ChestMNIST),
+Adam with learning rate 0.001, 100 epochs, learning rate multiplied by 0.1 at epochs 50 and 75, and the checkpoint with the best
+validation AUC used for testing. The released 2D script builds the ResNet-50 with \code{pretrained=False}, so all models start from random weights.
+
+\paragraph{The two models, as built by the released code.} Both are ResNet-50s with bottleneck blocks in four stages of $[3,4,6,3]$ blocks,
+ending in global average pooling and one linear layer on a 2048-dimensional feature. They differ in the stem and in how the third dimension
+is handled (Table~\ref{tab:models}).
+
+\emph{2D ResNet-50 (224).} With \code{-{}-resize}, the script calls torchvision's \code{resnet50(pretrained=False, num\_classes=n\_classes)}.
+This is the standard ImageNet layout: a $7\times7$ stride-2 convolution and a max-pool reduce a $224\times224$ input to $56\times56$ before the
+first stage, and the stages have 64, 128, 256 and 512 bottleneck planes (256 to 2048 output channels). The $28\times28$ images are resized to
+$224\times224$ and, with \code{-{}-as\_rgb}, grayscale images are copied to three channels. Nothing is pretrained.
+
+\emph{3D ResNet-50\,+\,3D.} The 3D script first builds the repository's own \code{ResNet50} from \code{models.py}, which is written for
+$28$-pixel inputs: its stem is a single $3\times3$ convolution with stride 1 and no max-pool, so the first stage sees the full resolution, and
+stages 2 to 4 each halve it. Each bottleneck is a $1\times1$, a $3\times3$ (carrying the stride) and a $1\times1$ convolution with expansion 4,
+with a $1\times1$ convolution on the shortcut whenever the shape changes. The script then converts this 2D network to 3D with ACSConv's
+\code{Conv3dConverter}, called with \code{i3d\_repeat\_axis=-3}, which replaces every 2D convolution by a 3D one whose kernel is the 2D kernel repeated along
+the new axis (the I3D ``inflation''), so each $3\times3$ kernel becomes $3\times3\times3$; batch normalization and pooling become their 3D forms.
+Because the 2D network is randomly initialized, the inflation only fixes the architecture and transfers no learned weights. The paper's other
+3D rows use the same 2D network with \code{ACSConverter} (ACS) or \code{Conv2\_5dConverter} (2.5D) instead. My 3D runs passed \code{-{}-as\_rgb}, as the repository's example command does, so each single-channel volume is copied to three input channels.
+
+\begin{table}[H]
+\centering\small
+\caption{The two baseline networks as constructed by the released scripts.}\label{tab:models}
+\begin{tabular}{lll}
+\toprule
+ & 2D ResNet-50 (224) & 3D ResNet-50\,+\,3D \\
+\midrule
+Source & torchvision \code{resnet50} & repository \code{ResNet50}, then \code{Conv3dConverter} \\
+Input & $224\times224$, 3 channels & $28\times28\times28$, 3 channels \\
+Stem & $7\times7$ conv, stride 2, then max-pool & $3\times3\times3$ conv, stride 1, no max-pool \\
+Blocks per stage & 3, 4, 6, 3 bottlenecks & 3, 4, 6, 3 bottlenecks \\
+Spatial kernels & $3\times3$ & $3\times3\times3$ \\
+Feature before the head & 2048 & 2048 \\
+Initialization & random & random \\
+Batch size & 128 & 32 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Runs.} Each dataset was trained five times with different random seeds. I report every run, the mean, the sample standard deviation
+(computed with $n-1$), and the difference between my mean and the paper's value. The paper reports the mean of at least three trials and gives no
+standard deviation, so my own spread is the only available measure of run-to-run variation.
+
+\paragraph{Hardware.} The 90 runs took about 262 GPU-hours on Google Colab and RunPod (Table~\ref{tab:compute}). The GPU type and PyTorch version were not the same for every run: the 78 Colab runs used PyTorch 2.11.0 or 2.14.1 (CUDA 13.0) and the 12 RunPod runs (OCTMNIST, PathMNIST and two TissueMNIST runs) used PyTorch 2.8.0, all with \code{medmnist} 3.0.2 and ACSConv 0.1.1. I disclose this because it is a possible source of small differences.
+
+\begin{table}[H]
+\centering\small
+\caption{GPUs used. Hours are summed wall-clock training time.}\label{tab:compute}
+\begin{tabular}{lrr}
+\toprule
+GPU & Runs & GPU-hours \\
+\midrule
+NVIDIA A100-SXM4-80GB & 37 & 73.0 \\
+Tesla T4 & 17 & 33.1 \\
+NVIDIA A100-SXM4-40GB & 17 & 36.0 \\
+NVIDIA A100 80GB PCIe & 12 & 96.5 \\
+NVIDIA L4 & 7 & 22.9 \\
+\midrule
+Total & 90 & 261.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Deviations from the released code.} There were three, none of which changes the method:
+\begin{enumerate}
+\item The ACSConv package (version 0.1.1), which the 3D script imports, fails on recent PyTorch because of one keyword. I applied a one-word fix (\code{bias}) so that the package loads. It affects the 3D runs only.
+\item On RunPod I set \code{OMP\_NUM\_THREADS=6} to respect the CPU limit of the rented machine.
+\item The files downloaded by the current \code{medmnist} package contain slightly fewer OrganCMNIST and OrganSMNIST images than the paper's
+table: 8,216 and 8,827 test images against 8,268 and 8,829. All ten of my accuracies for these two datasets are exact whole-count fractions of the
+current sizes. These two rows are therefore compared with a paper value measured on a marginally different test set.
+\end{enumerate}
+One further note on the released 3D script: the reported metrics are computed with the model that had the best validation AUC, but the file
+\code{best\_model.pth} is written from the model's state at the end of training. My numbers come from the metrics printed by each training run,
+so they are unaffected, but those checkpoint files should not be assumed to hold the best-validation weights.
+
+
+\section{Step (a): ChestMNIST}
+
+Table~\ref{tab:chest} gives the five ChestMNIST runs. The mean AUC is 0.0021 below the paper and the mean accuracy 0.0006 below it,
+a relative loss of 0.27\% and 0.07\%. Both are under the 1\% target. For ChestMNIST the authors' evaluator reports
+accuracy averaged over the 14 labels at a threshold of 0.5, not the fraction of images with all 14 labels correct.
+
+\begin{table}[H]
+\centering\small
+\caption{ChestMNIST meets the 1\% target on both metrics. ResNet-50 (224), five runs.}\label{tab:chest}
+\begin{tabular}{lrr}
+\toprule
+ & Test AUC & Test ACC \\
+\midrule
+Run 1 & 0.76843 & 0.94774 \\
+Run 2 & 0.77814 & 0.94707 \\
+Run 3 & 0.76466 & 0.94776 \\
+Run 4 & 0.77102 & 0.94733 \\
+Run 5 & 0.77249 & 0.94700 \\
+\midrule
+Mean & 0.77095 & 0.94738 \\
+Standard deviation & 0.00500 & 0.00036 \\
+Paper (ResNet-50, 224) & 0.773 & 0.948 \\
+Mean $-$ paper & -0.00205 & -0.00062 \\
+Relative loss & 0.27\% & 0.07\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Step (b): all 18 datasets}
+
+Table~\ref{tab:summary} summarizes all 18 datasets; the 90 individual runs are in Appendix~\ref{app:runs}.
+
+\begin{table}[!tbp]
+\centering\small
+\caption{27 of the 36 metric means are within 0.01 of the paper. Mean $\pm$ standard deviation over five runs, against the paper's ResNet-50 (224) row for 2D and ResNet-50\,+\,3D row for 3D.
+``Diff'' is my mean minus the paper's value. Bold marks a loss larger than 0.01.}\label{tab:summary}
+\begin{tabular}{l rcr rcr}
+\toprule
+ & \multicolumn{3}{c}{AUC} & \multicolumn{3}{c}{ACC} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Dataset & Paper & Mine & Diff & Paper & Mine & Diff \\
+\midrule
+PathMNIST & 0.989 & 0.991 $\pm$ 0.001 & +0.002 & 0.892 & 0.888 $\pm$ 0.010 & -0.004 \\
+ChestMNIST & 0.773 & 0.771 $\pm$ 0.005 & -0.002 & 0.948 & 0.947 $\pm$ 0.000 & -0.001 \\
+DermaMNIST & 0.912 & 0.908 $\pm$ 0.003 & -0.004 & 0.731 & 0.729 $\pm$ 0.009 & -0.002 \\
+OCTMNIST & 0.958 & 0.958 $\pm$ 0.002 & +0.000 & 0.776 & 0.763 $\pm$ 0.008 & \textbf{-0.013} \\
+PneumoniaMNIST & 0.962 & 0.951 $\pm$ 0.012 & \textbf{-0.011} & 0.884 & 0.845 $\pm$ 0.021 & \textbf{-0.039} \\
+RetinaMNIST & 0.716 & 0.707 $\pm$ 0.020 & -0.009 & 0.511 & 0.500 $\pm$ 0.028 & \textbf{-0.011} \\
+BreastMNIST & 0.866 & 0.855 $\pm$ 0.027 & \textbf{-0.011} & 0.842 & 0.814 $\pm$ 0.041 & \textbf{-0.028} \\
+BloodMNIST & 0.997 & 0.997 $\pm$ 0.000 & +0.000 & 0.950 & 0.955 $\pm$ 0.006 & +0.005 \\
+TissueMNIST & 0.932 & 0.930 $\pm$ 0.002 & -0.002 & 0.680 & 0.674 $\pm$ 0.007 & -0.006 \\
+OrganAMNIST & 0.998 & 0.997 $\pm$ 0.001 & -0.001 & 0.947 & 0.935 $\pm$ 0.005 & \textbf{-0.012} \\
+OrganCMNIST & 0.993 & 0.994 $\pm$ 0.001 & +0.001 & 0.911 & 0.913 $\pm$ 0.008 & +0.002 \\
+OrganSMNIST & 0.975 & 0.974 $\pm$ 0.002 & -0.001 & 0.785 & 0.771 $\pm$ 0.017 & \textbf{-0.014} \\
+\midrule
+OrganMNIST3D & 0.994 & 0.995 $\pm$ 0.001 & +0.001 & 0.883 & 0.898 $\pm$ 0.014 & +0.015 \\
+NoduleMNIST3D & 0.875 & 0.877 $\pm$ 0.022 & +0.002 & 0.847 & 0.847 $\pm$ 0.014 & +0.000 \\
+AdrenalMNIST3D & 0.828 & 0.855 $\pm$ 0.023 & +0.027 & 0.745 & 0.758 $\pm$ 0.064 & +0.013 \\
+FractureMNIST3D & 0.725 & 0.721 $\pm$ 0.035 & -0.004 & 0.494 & 0.525 $\pm$ 0.016 & +0.031 \\
+VesselMNIST3D & 0.907 & 0.877 $\pm$ 0.039 & \textbf{-0.030} & 0.918 & 0.908 $\pm$ 0.025 & -0.010 \\
+SynapseMNIST3D & 0.851 & 0.847 $\pm$ 0.070 & -0.004 & 0.795 & 0.811 $\pm$ 0.039 & +0.016 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.95\textwidth]{replication_gaps.png}
+\caption{Most gaps to the paper are small and lie within the spread of my own runs. Each point is the mean of five runs minus the paper's
+value, in points (hundredths of AUC or accuracy); bars show $\pm1$ sample standard deviation of the five runs, and the grey band marks $\pm1$
+point. The dashed line separates the 2D datasets (above) from the 3D datasets (below).}\label{fig:gaps}
+\end{figure}
+
+\paragraph{How many meet the target.} Reading ``under 1\%'' as a loss of less than 0.01 in absolute terms, 27 of the 36 metric means meet it,
+and 11 of the 18 datasets meet it on both metrics. Reading it as a relative loss of less than 1\% of the paper's value, 25 of 36 meet it
+(RetinaMNIST AUC and VesselMNIST3D ACC move to the other side); the same 11 datasets pass on both metrics.
+
+\paragraph{The nine shortfalls.} They are OCTMNIST (ACC), PneumoniaMNIST (AUC and ACC), RetinaMNIST (ACC), BreastMNIST (AUC and ACC),
+OrganAMNIST (ACC), OrganSMNIST (ACC) and VesselMNIST3D (AUC). Six of the nine are within one standard deviation of my five runs. Figure~\ref{fig:gaps} shows this: most open diamonds sit on long bars that reach back into the band.
+The three that are not are PneumoniaMNIST ACC, OCTMNIST ACC and OrganAMNIST ACC.
+
+\paragraph{What I can and cannot say about them.} Most shortfalls are on datasets with small test sets, where one image is a large step in
+accuracy: BreastMNIST has 156 test images, VesselMNIST3D 382, RetinaMNIST 400 and PneumoniaMNIST 624. Their standard deviations across my runs
+are correspondingly large (for example 0.041 for BreastMNIST accuracy). I have not established the cause of the three larger gaps. Candidate
+explanations, which I have not tested, are the mixed hardware and library versions, the small number of trials behind the paper's means, and for
+OrganSMNIST the changed test set. I report the numbers as measured and did not rerun or select runs to close any gap.
+
+\section{Step (c): one model for many datasets}
+
+The task is to design (i) one model trained on all 12 2D datasets, (ii) one on all 6 3D datasets, and (iii) one on all 18.
+Sections 4.1 to 4.5 give the design and the reasons for it. Section 4.6 reports what happened when I trained it, including where it fell short and what fixed it.
+
+\paragraph{Hypothesis.} A single ResNet-50 with shared convolution weights, and only a linear head and batch-normalization parameters specific to each dataset, can match separately trained models
+on MedMNIST, because the datasets differ mainly in label space and image statistics, which those dataset-specific parameters can absorb.
+
+\paragraph{Findings in brief.} (1) For the 12 2D datasets the hypothesis holds: one model matches twelve (mean AUC 0.921 against 0.919, one seed). (2) For the 6 3D datasets it holds once the model is
+regularized: 0.920 $\pm$ 0.003 against 0.910 $\pm$ 0.010 for six equally regularized single-task models (three seeds each), with a much smaller spread across seeds. (3) Most of the gain on 3D comes from the
+regularization and not from joint training. (4) One model for all 18 datasets keeps the 2D performance but is 0.027 AUC below single-task training on the 3D datasets, mostly on SynapseMNIST3D, where ACS
+convolutions are known to be weak.
+
+\subsection{What the literature shows}
+
+\paragraph{Shared encoder, one head per dataset.} The standard way to train on differently labeled datasets without merging labels is a shared
+encoder with a separate head for each dataset. Ark \cite{ark} does this for six chest X-ray datasets and adds a teacher that is a moving average
+of the student, with a consistency loss between them. Foundation~X \cite{foundationx}, Omnivore \cite{omnivore} and UMedPT \cite{umedpt} use the
+same layout in other settings. Three details of Ark matter here. Ark is a pretraining method: its teacher has an encoder and a projector but
+no heads, and it is evaluated after transfer, never as a multi-head classifier. The teacher's gain in Ark's own ablation is 0.3 to 0.6 points
+of linear-probing score. And Foundation~X reports that its lock-release schedule was ineffective for classification.
+
+\paragraph{Joint training does not help automatically.} Ark reports that batches mixing all datasets with summed losses hardly converged, while
+Omnivore found mixed and per-dataset batches close. Ark gives every dataset a full epoch per round with no size balancing; UMedPT instead draws
+one batch from every task at each step. The evidence conflicts, so the schedule must be tested.
+
+\paragraph{Normalization.} UMedPT reports that batch normalization performed poorly, and that the problem arose only when normalization
+statistics were computed across tasks. Domain-specific batch normalization \cite{dsbn} keeps separate statistics and scale parameters for each
+domain while sharing all other weights. Residual adapters \cite{adapters} generalize this, and that paper also found that the best weight decay
+for dataset-specific parameters follows dataset size.
+
+\paragraph{2D and 3D in one network.} UniMiSS \cite{unimiss} handles both with a transformer that switches its patch embedding. For a ResNet,
+ACS convolution \cite{acs} splits each 2D kernel across the three anatomical planes, so a 3D network has exactly the parameters of its 2D
+counterpart. The MedMNIST paper benchmarks ACS itself, and the result is uneven: with ResNet-50, ACS is ahead of standard 3D convolution on
+FractureMNIST3D (0.750 against 0.725 AUC), level on OrganMNIST3D and AdrenalMNIST3D, and far behind on SynapseMNIST3D (0.719 against 0.851).
+The same paper shows that the three 2D organ datasets and OrganMNIST3D come from the same scans with the same split, and that a 2D ResNet-18
+trained on OrganAMNIST scores 0.995 AUC on OrganMNIST3D slices, level with the 3D model.
+
+\paragraph{Prior work on MedMNIST itself.} Joint models on MedMNIST exist. Gavril et al.\ \cite{gavril} train one backbone on 11 of the 2D
+datasets for a competition, without a matched single-dataset comparison. MoPET \cite{mopet} joins four datasets on a frozen pretrained
+transformer. Huang \cite{huang} (MOSAIC) trains one model on all 18 datasets, using
+specialist adapters on a frozen, ImageNet-pretrained ViT-Base with $224\times224$ images and $64^3$ volumes. Its Table~1 reports overall test
+accuracy of 81.86\% for single-task ViT-B models, 77.66\% for a joint baseline and 84.16\% for MOSAIC (AUC 87.81\%, 84.55\% and 89.63\%).
+Two points from that paper bear directly on this proposal. First, naive joint training lost about four points of accuracy against single-task
+models, so negative transfer on MedMNIST is real and not hypothetical. Second, MOSAIC itself uses Ark's cyclic training and moving-average
+teacher, and its ablation without the adapters, keeping the cycles and the teacher, reached only 72.42\% accuracy, below the joint baseline.
+In that setting, then, Ark's schedule and teacher alone were not enough. With the adapters in place the teacher helped modestly: removing
+it lowered accuracy from 84.16\% to 83.22\%. Third, unfreezing the backbone lowered MOSAIC's accuracy to 81.36\% and raised its spread across
+seeds from 0.21 to 2.07, which suggests that training all weights jointly on these 18 datasets is harder than adapting a frozen model. This proposal does not claim to be the first all-18 model. Its contribution is a controlled comparison on the assigned ResNet-50, trained end to end from random weights at the original MedMNIST v2
+inputs, against the 18 baselines of step (b). MOSAIC starts from a pretrained transformer at larger input sizes, so its numbers are not targets for
+this setting, but its ablations say where to expect difficulty.
+
+\subsection{Challenges and how to overcome them}
+
+Table~\ref{tab:challenges} lists the seven challenges I expect when training one model on these datasets, why each matters for MedMNIST in
+particular, and the response planned for each. The proposed method in the next subsection is built from these responses.
+
+
+\begin{table}[!tbp]
+\centering\small
+\caption{Challenges for joint training on MedMNIST and the planned response to each.}\label{tab:challenges}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+Challenge & Why it matters here & How I would overcome it \\
+\midrule
+Different label spaces and task types & Binary, multi-class, ordinal and 14-label multi-label tasks cannot share one output layer. & One linear head per dataset, with the loss the authors already use for that task. No label merging. \\
+Very different dataset sizes & Training sets run from 546 images (BreastMNIST) to 165,466 (TissueMNIST). & Rounds that cap batches from large datasets and repeat small ones a limited number of times. \\
+Different image statistics & X-ray, CT, OCT, microscopy and ultrasound differ in intensity and texture; shared batch norm mixes them. & Separate batch-normalization statistics and scale parameters per dataset; all convolution weights shared. \\
+Negative transfer & Joint training can lower scores on large, well-fitted datasets. & Report every dataset, not only the mean; add ingredients one at a time so a loss can be traced to its cause. \\
+Batch scheduling & Papers disagree on mixed versus per-dataset batches. & Test both under the same data budget before adding anything else. \\
+2D and 3D in one network & A 2D ResNet cannot read volumes, and ACS is weak on SynapseMNIST3D. & One weight tensor used as 2D or ACS convolution; compare against an untied two-trunk control and against the paper's ACS row. \\
+Compute & Steps (a) and (b) took 262 GPU-hours. & One joint run replaces up to 18 separate runs per seed; run each configuration at one seed first, then more seeds for the ones that matter. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Proposed method}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\textwidth]{method_figure.png}
+\caption{One set of ResNet-50 weights serves all 18 datasets, 2D and 3D. Images use its weights as 2D convolutions and volumes use the same
+weights as ACS convolutions. Each dataset has its own batch-normalization parameters and its own head; the four organ datasets share one head.
+A teacher, the moving average of the trunk and heads, is evaluated next to the student. Symbols are defined in Section 4.4. Models (i) and (ii) are the same design restricted to the
+2D or the 3D datasets.}\label{fig:method}
+\end{figure}
+
+\paragraph{(i) One model for the 12 2D datasets.} The trunk is the ResNet-50 at $224\times224$ used in step (b), from random weights. Each dataset
+has a linear head and its own batch-normalization parameters. Training proceeds in rounds in which every dataset contributes a set number of batches; the teacher follows the student
+by exponential moving average. I tested two orders within a round: cyclic, one dataset after another as in Ark, and mixed, the same batches shuffled across datasets. Ark's teacher has no heads because Ark only transfers its encoder; a one-model classifier needs them, so here the
+moving average also covers each head and each dataset's normalization parameters.
+
+\paragraph{(ii) One model for the 6 3D datasets.} The same design with a 3D ResNet-50 of the same layout as the authors' (Section 4.6 gives the differences) as the trunk. All six datasets have about a
+thousand training volumes each, so size balancing matters less and the question is mainly whether six small datasets help one another.
+
+\paragraph{(iii) One model for all 18.} The convolution weights are stored once in 2D form. A 2D batch uses them as ordinary 2D convolutions;
+a 3D batch uses the same weights as ACS convolutions. 2D and 3D batches alternate and are never mixed in one batch. OrganAMNIST, OrganCMNIST,
+OrganSMNIST and OrganMNIST3D share a single 11-organ head, which is safe because they share a source and a split, and it gives the model a direct
+bridge between 2D and 3D. This needs a small custom layer: the released ACS converter copies 2D weights into a 3D model once and shares nothing
+afterwards. The first implementation check is that a gradient step on a 2D batch changes the output of the 3D path.
+
+\subsection{Formulation}
+
+\paragraph{Notation.} Let $\mathcal{D}_d=\{(x_i,y_i)\}_{i=1}^{N_d}$ be the training set of dataset $d$, with $d=1,\dots,12$ the 2D datasets and
+$d=13,\dots,18$ the 3D datasets, and let $C_d$ be its number of outputs. The student has shared convolution weights $\theta$, batch-normalization
+parameters $\beta_d$ for each dataset, and a linear head $(W_d,b_d)$ for each dataset. I write $\phi=\{\theta,\{\beta_d\},\{W_d,b_d\}\}$ for all
+student parameters and $\bar\phi$ for the teacher's copy of them.
+
+\paragraph{Forward pass.} For an input $x$ from dataset $d$,
+\begin{equation}
+h = f_\theta(x;\beta_d)\in\mathbb{R}^{2048},\qquad z = W_d\,h+b_d\in\mathbb{R}^{C_d},
+\end{equation}
+where $f_\theta$ is the ResNet-50 up to global average pooling. The four organ datasets use the same $(W_d,b_d)$.
+
+\paragraph{One weight tensor for 2D and 3D.} Each convolution layer stores a single 2D kernel $K\in\mathbb{R}^{C_\mathrm{out}\times C_\mathrm{in}\times k\times k}$.
+For an image it is applied as an ordinary 2D convolution, $K * x$. For a volume, the output channels of $K$ are split into three groups
+$K=[K_a;K_c;K_s]$, and each group is applied in one anatomical plane, following ACS convolution \cite{acs}:
+\begin{equation}
+\mathrm{ACS}(x;K)=\big[\,K_a^{(1\times k\times k)} * x\;;\;K_c^{(k\times 1\times k)} * x\;;\;K_s^{(k\times k\times 1)} * x\,\big],
+\end{equation}
+where the superscript gives the shape into which the 2D kernel is placed and $[\,\cdot\,;\,\cdot\,]$ concatenates along the channel axis. Both paths read and
+update the same $K$, so no parameter is specific to 2D or to 3D except $\beta_d$ and the heads.
+
+\paragraph{Loss.} For a batch $B$ from dataset $d$ the task loss is
+\begin{equation}
+\ell_d(z,y)=
+\begin{cases}
+-\sum_{c=1}^{C_d}\big[\,y_c\log\sigma(z_c)+(1-y_c)\log(1-\sigma(z_c))\,\big] & \text{multi-label (ChestMNIST)}\\[3pt]
+-\log\dfrac{\exp(z_y)}{\sum_{c=1}^{C_d}\exp(z_c)} & \text{otherwise,}
+\end{cases}
+\end{equation}
+as in the authors' code. With a student projector $p$ and a teacher projector $\bar p$, and two augmented views $x'$ and $x''$ of the same
+input as in Ark \cite{ark}, the training loss is
+\begin{equation}
+\mathcal{L}_d=\frac{1}{|B|}\sum_{(x,y)\in B}\Big[\,\ell_d(z,y)+\lambda\,\big\lVert\,p\big(f_\theta(x'';\beta_d)\big)-\bar p\big(f_{\bar\theta}(x';\bar\beta_d)\big)\big\rVert_2^2\,\Big],
+\end{equation}
+where $z$ is computed from $x''$, the teacher branch receives no gradient, and $\lambda$ weights the consistency term. All runs reported in Section 4.6 use $\lambda=0$: the teacher is maintained and evaluated, but the consistency term has not been tested.
+
+\paragraph{Teacher update.} After each dataset visit, every teacher parameter follows the student by exponential moving average,
+\begin{equation}
+\bar\phi\leftarrow m\,\bar\phi+(1-m)\,\phi,
+\end{equation}
+with momentum $m$ (Ark uses $m=0.9$). Unlike Ark, $\bar\phi$ includes the heads and the per-dataset normalization parameters, so the teacher
+can classify directly.
+
+\paragraph{Round schedule.} With batch size $b$, dataset $d$ contributes
+\begin{equation}
+u_d=\min\!\big(\max\!\big(\lceil N_d/b\rceil,\;u_{\min}\big),\;u_{\max}\big)
+\end{equation}
+batches to each round, so small datasets are repeated up to $u_{\min}$ batches and large ones are capped at $u_{\max}$. Setting
+$u_{\min}=1$ and $u_{\max}=\infty$ recovers Ark's schedule of one full epoch per dataset. I used $m=0.9$, and $u_{\min}=20$, $u_{\max}=150$ for the models that include 2D datasets; the 3D-only models use one full epoch per dataset. None of these values was tuned.
+
+\paragraph{How the one model is scored.} Three readings, from strictest to loosest: (1) direct, where the one model with its own heads predicts
+every test set with no further training, which is the only reading used in Section 4.6; (2) linear probe, where the trunk is frozen and a new head is fitted per
+dataset, which is Ark's protocol; (3) fine-tune, where the trunk initializes a separate model per dataset, which shows what is lost by insisting
+on one model.
+
+\subsection{What, Why, How, So What}
+
+\paragraph{What.} A single ResNet-50, trained once, that classifies all 12 2D MedMNIST datasets, all 6 3D datasets, or all 18, with a small head
+and a small set of normalization parameters for each dataset.
+
+\paragraph{Why.} Eighteen separate models share nothing, and the smallest datasets have only a few hundred training images. Ark showed on chest
+X-rays that differently labeled datasets can strengthen one shared encoder. MedMNIST is a harder test of the same idea because its datasets differ
+in modality, size and dimension, and step (b) provides a baseline for every one of them.
+
+\paragraph{How.} Shared convolution weights; per-dataset heads and batch normalization; rounds with size limits; a moving-average
+teacher; weight decay and augmentation where the training sets are small; and, for 2D and 3D together, one weight tensor used as 2D or ACS convolution.
+
+\paragraph{So what.} If it works, one checkpoint replaces eighteen, small datasets gain from large ones, and the result extends Ark's approach
+beyond a single modality. Section 4.6 shows that the first of these holds for 2D and, once regularized, for 3D, and that combining 2D and 3D in one trunk is the part that is not yet solved.
+
+\subsection{Experiments and results}
+
+\paragraph{Experimental setup.} I wrote one training script for step (c) (\code{jointmnist\_v2.py}, in the submission package). It follows Sections 4.3 and 4.4 with these specifics.
+The 2D path uses the torchvision ResNet-50 layout at $224\times224$ (images are enlarged by nearest-neighbor copying, three channels). The 3D path uses a $3\times3\times3$ stride-1 stem on the
+single-channel $28^3$ volume. Model (ii) uses ordinary 3D convolutions in the four stages; model (iii) stores the stage weights once and applies them as 2D or ACS convolutions, with separate stems.
+The four organ datasets share one head. The optimizer, learning rate, schedule (100 rounds, learning rate $\times 0.1$ at rounds 50 and 75) and batch sizes (128 for 2D, 32 for 3D) follow the authors' settings,
+with mixed-precision arithmetic. All weights start from random values. The checkpoint is the round with the best mean validation AUC over the model's datasets, so one checkpoint serves every dataset;
+the authors' single-task code instead picks the best epoch per dataset. All numbers below are test-set results of that checkpoint (the ``student''); the teacher is reported separately in Table~\ref{tab:variants}.
+Before any full run, a short test on the real data confirmed that a gradient step on a 2D batch changes the output of the 3D path, so the weights are tied as intended.
+The runs took about 40 GPU-hours on NVIDIA A100-SXM4-80GB cards (PyTorch 2.8.0).
+
+\paragraph{One model matches single-task training on 2D but not yet on 3D.} Table~\ref{tab:joint} compares the three joint models with my step (b) single-task means.
+Model (i) matches single-task training on the 2D datasets: mean AUC 0.921 against 0.919 and mean accuracy 0.824 against 0.811, with 11 of 12 datasets within 0.01 on each metric.
+The exception on AUC is ChestMNIST (0.760 against 0.771). Model (ii) is 0.023 AUC below single-task on the 3D datasets (0.839 against 0.862), and its accuracy varies between seeds.
+Model (iii) reproduces model (i) on its 2D half (mean AUC 0.922) but loses 0.027 AUC on its 3D half (0.835 against 0.862). Three datasets carry that loss: SynapseMNIST3D ($-0.098$),
+AdrenalMNIST3D ($-0.041$) and FractureMNIST3D ($-0.035$). All differences for models (i) and (iii) rest on one seed.
+
+\begin{table}[!tbp]
+\centering\small
+\caption{One joint model matches single-task training on the 2D datasets and falls short on the 3D datasets. All models here are trained without added regularization; test AUC and accuracy. ``Single-task'' is my mean of five runs from step (b).
+Models (i) and (ii) are one model for the 12 2D datasets (one seed) and one for the 6 3D datasets (mean of three seeds). Model (iii) is one model for all 18 with tied 2D/ACS weights
+and ``untied'' is its control with separate 2D and 3D trunks (one seed each). Bold marks a value more than 0.01 below single-task.}\label{tab:joint}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l cc cc cc cc}
+\toprule
+ & \multicolumn{2}{c}{Single-task} & \multicolumn{2}{c}{(i) / (ii)} & \multicolumn{2}{c}{(iii) tied} & \multicolumn{2}{c}{(iii) untied} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Dataset & AUC & ACC & AUC & ACC & AUC & ACC & AUC & ACC \\
+\midrule
+PathMNIST & 0.991 & 0.888 & 0.987 & \textbf{0.870} & 0.986 & \textbf{0.870} & 0.990 & 0.898 \\
+ChestMNIST & 0.771 & 0.947 & \textbf{0.760} & 0.948 & 0.762 & 0.948 & 0.771 & 0.948 \\
+DermaMNIST & 0.908 & 0.729 & 0.904 & 0.745 & 0.903 & 0.750 & 0.902 & 0.730 \\
+OCTMNIST & 0.958 & 0.763 & 0.967 & 0.793 & 0.964 & 0.782 & 0.964 & 0.784 \\
+PneumoniaMNIST & 0.951 & 0.845 & 0.960 & 0.859 & 0.954 & 0.853 & 0.957 & 0.854 \\
+RetinaMNIST & 0.707 & 0.500 & 0.704 & 0.502 & 0.705 & 0.505 & 0.711 & \textbf{0.477} \\
+BreastMNIST & 0.855 & 0.814 & 0.871 & 0.846 & 0.897 & 0.859 & 0.883 & 0.846 \\
+BloodMNIST & 0.998 & 0.955 & 0.998 & 0.959 & 0.997 & 0.955 & 0.998 & 0.962 \\
+TissueMNIST & 0.930 & 0.674 & 0.931 & 0.682 & 0.933 & 0.688 & 0.933 & 0.687 \\
+OrganAMNIST & 0.997 & 0.935 & 0.998 & 0.945 & 0.997 & 0.937 & 0.998 & 0.941 \\
+OrganCMNIST & 0.994 & 0.913 & 0.995 & 0.928 & 0.995 & 0.918 & 0.995 & 0.923 \\
+OrganSMNIST & 0.974 & 0.771 & 0.977 & 0.806 & 0.976 & 0.802 & 0.976 & 0.803 \\
+\midrule
+OrganMNIST3D & 0.995 & 0.898 & 0.993 & 0.890 & 0.997 & 0.936 & 0.993 & 0.903 \\
+NoduleMNIST3D & 0.877 & 0.847 & 0.872 & \textbf{0.828} & 0.890 & 0.839 & \textbf{0.836} & \textbf{0.819} \\
+AdrenalMNIST3D & 0.855 & 0.758 & \textbf{0.827} & 0.799 & \textbf{0.814} & 0.812 & \textbf{0.817} & 0.792 \\
+FractureMNIST3D & 0.721 & 0.525 & \textbf{0.671} & \textbf{0.489} & \textbf{0.686} & \textbf{0.508} & \textbf{0.641} & \textbf{0.504} \\
+VesselMNIST3D & 0.877 & 0.908 & 0.880 & 0.907 & 0.873 & 0.914 & 0.897 & 0.906 \\
+SynapseMNIST3D & 0.847 & 0.811 & \textbf{0.792} & \textbf{0.692} & \textbf{0.749} & \textbf{0.770} & \textbf{0.702} & \textbf{0.707} \\
+\midrule
+Mean, 12 2D datasets & 0.919 & 0.811 & 0.921 & 0.824 & 0.922 & 0.822 & 0.923 & 0.821 \\
+Mean, 6 3D datasets & 0.862 & 0.791 & 0.839 & 0.767 & 0.835 & 0.796 & 0.814 & 0.772 \\
+Mean, all 18 & 0.900 & 0.805 & 0.894 & 0.805 & 0.893 & 0.814 & 0.887 & 0.805 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The 3D shortfall comes from memorization, a shared checkpoint and ACS.} The training logs point to three causes. First, the 3D models memorize their training sets: the training loss of model (ii) falls to 0.002--0.004,
+and validation AUC on FractureMNIST3D peaks between rounds 6 and 16 and then declines. Five of the six 3D training sets have about 1,000 to 1,300 volumes. Second, one shared checkpoint cannot suit every
+dataset: at the selected round, AdrenalMNIST3D, FractureMNIST3D and VesselMNIST3D were 0.03 to 0.07 below their own best validation AUC. Third, SynapseMNIST3D in model (iii) is a real loss and not a
+selection effect: its validation AUC never exceeded 0.778 at any round. Model (iii) uses ACS convolutions, and the MedMNIST paper itself reports ACS at 0.719 on SynapseMNIST3D against 0.851 for 3D
+convolutions, so this matches a known weakness of ACS. In line with that, model (ii) trained with ACS convolutions scored 0.818 mean AUC against 0.839 with 3D convolutions (Table~\ref{tab:variants}).
+
+\paragraph{Regularization closes the gap on 3D.} \emph{Setup.} I retrained model (ii) with decoupled weight decay of 0.05 (AdamW) and augmentation of the training volumes: a random shift of up to two voxels and
+random flips along each axis. Flips are switched off for OrganMNIST3D because it has left and right classes for kidney, lung and femur. To separate the effect of regularization from the effect of joint
+training, I also trained each 3D dataset alone with the same script, with and without the regularization (Table~\ref{tab:twobytwo}). \emph{Results.} Regularization is worth 0.06 to 0.08 AUC in both rows.
+With it, the joint model reaches 0.920 $\pm$ 0.003 mean AUC against 0.910 $\pm$ 0.010 for six single-task models, a difference of 0.010 with a standard error of about 0.006 over three seeds each.
+Per dataset (Table~\ref{tab:reg}) the joint model is ahead on five of six and behind on SynapseMNIST3D by 0.025 in every seed. Its spread across seeds is several times smaller on the small datasets
+(AdrenalMNIST3D 0.002 against 0.059; NoduleMNIST3D 0.005 against 0.040).
+
+\begin{table}[!tbp]
+\centering\small
+\caption{Regularization, not joint training, accounts for most of the gain on 3D; with it the joint model is level with or slightly ahead of single-task models. Mean test AUC / accuracy over the six 3D datasets, all four cells trained with my step (c) code. $\pm$ is the standard deviation over three seeds; the unregularized single-task cell is one seed.}\label{tab:twobytwo}
+\begin{tabular}{lcc}
+\toprule
+ & No added regularization & Weight decay + augmentation \\
+\midrule
+Six single-task models & 0.850 / 0.729 & 0.910 $\pm$ 0.010 / 0.838 $\pm$ 0.007 \\
+One joint model & 0.839 $\pm$ 0.004 / 0.767 $\pm$ 0.029 & 0.920 $\pm$ 0.003 / 0.850 $\pm$ 0.003 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[!tbp]
+\centering\small
+\caption{With regularization the joint 3D model is ahead on five of six datasets and steadier across seeds. Six single-task models against one joint model, three seeds each, same code. Mean $\pm$ standard deviation over seeds of test AUC; mean accuracy.
+The last row is the mean over the six datasets, with the standard deviation taken over the three per-seed means.}\label{tab:reg}
+\begin{tabular}{l cc c cc}
+\toprule
+ & \multicolumn{2}{c}{AUC} & & \multicolumn{2}{c}{ACC} \\
+\cmidrule(lr){2-3}\cmidrule(lr){5-6}
+Dataset & Single-task & Joint & Joint $-$ single & Single-task & Joint \\
+\midrule
+OrganMNIST3D & 0.995 $\pm$ 0.000 & 0.998 $\pm$ 0.000 & +0.003 & 0.896 & 0.929 \\
+NoduleMNIST3D & 0.911 $\pm$ 0.040 & 0.930 $\pm$ 0.005 & +0.019 & 0.873 & 0.871 \\
+AdrenalMNIST3D & 0.869 $\pm$ 0.059 & 0.904 $\pm$ 0.002 & +0.035 & 0.815 & 0.847 \\
+FractureMNIST3D & 0.781 $\pm$ 0.022 & 0.786 $\pm$ 0.010 & +0.006 & 0.588 & 0.590 \\
+VesselMNIST3D & 0.932 $\pm$ 0.017 & 0.956 $\pm$ 0.007 & +0.024 & 0.935 & 0.956 \\
+SynapseMNIST3D & 0.970 $\pm$ 0.003 & 0.945 $\pm$ 0.012 & -0.025 & 0.919 & 0.903 \\
+\midrule
+Mean of 6 & 0.910 $\pm$ 0.010 & 0.920 $\pm$ 0.003 & +0.010 & 0.838 & 0.850 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The schedule and weight tying matter little; per-dataset stopping does not help.} Table~\ref{tab:variants} lists everything else that was run. The cyclic and mixed schedules finish level on the 2D datasets (0.920 and 0.921). The cyclic schedule was much slower
+to start: after four rounds its validation AUC was near 0.5 on nine of the twelve datasets, the ones not visited last in the round, and it recovered only after the learning rate dropped. Stopping gradient steps
+on a dataset once its validation AUC stopped improving helped slightly without regularization (0.849 against 0.839) and hurt with it (0.871 against 0.920), so I dropped it. The untied control for model (iii)
+scored 0.814 on the 3D half against 0.835 with tied weights, so sharing weights between 2D and 3D is not what causes the 3D loss. The teacher is 0.02 AUC above the student for the unregularized 3D model and
+level with it elsewhere. In four runs the teacher's accuracy on AdrenalMNIST3D collapsed (0.23--0.25) while its AUC stayed near 0.87; I treat this as a fault in how the teacher is evaluated on that dataset
+and do not use teacher accuracy as evidence.
+
+\begin{table}[!tbp]
+\centering\small
+\caption{The two schedules finish level, ACS and per-dataset stopping do not help, and tying 2D and 3D weights is not what costs 3D performance. Mean test AUC and accuracy over the datasets each model covers, for the student (the model selected on validation data) and for its moving-average teacher.}\label{tab:variants}
+\begin{tabular}{l c cc cc}
+\toprule
+ & & \multicolumn{2}{c}{Student} & \multicolumn{2}{c}{Teacher} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Variant & Seeds & AUC & ACC & AUC & ACC \\
+\midrule
+\multicolumn{6}{l}{\emph{12 2D datasets}}\\
+Mixed schedule & 1 & 0.921 & 0.824 & 0.923 & 0.824 \\
+Cyclic schedule & 1 & 0.920 & 0.821 & 0.922 & 0.823 \\
+\midrule
+\multicolumn{6}{l}{\emph{6 3D datasets}}\\
+Mixed schedule, 3D convolutions & 3 & 0.839 & 0.767 & 0.859 & 0.799 \\
+Cyclic schedule, 3D convolutions & 1 & 0.837 & 0.796 & 0.845 & 0.661 \\
+Mixed schedule, ACS convolutions & 1 & 0.818 & 0.787 & 0.848 & 0.790 \\
+Mixed + per-dataset stopping & 1 & 0.849 & 0.788 & 0.873 & 0.798 \\
+Mixed + weight decay + augmentation & 3 & 0.920 & 0.850 & 0.920 & 0.849 \\
+Mixed + weight decay + augmentation + stopping & 1 & 0.871 & 0.780 & 0.892 & 0.809 \\
+\midrule
+\multicolumn{6}{l}{\emph{All 18 datasets}}\\
+Tied 2D/ACS weights & 1 & 0.893 & 0.814 & 0.895 & 0.809 \\
+Untied 2D and 3D trunks & 1 & 0.887 & 0.805 & 0.898 & 0.811 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Summary of findings.} (1) One ResNet-50 for the 12 2D datasets matches twelve separate models, on one seed. (2) With the same regularization, one 3D ResNet-50 for the 6 3D datasets matches
+six separate models on average, is slightly ahead (0.010 AUC, three seeds), and is markedly less sensitive to the random seed, with one sixth of the trunk parameters. (3) Most of the improvement over the step (b)
+numbers on 3D comes from regularization, not from joint training. (4) One model for all 18 datasets is feasible and keeps the 2D performance, but its 3D half is not yet at single-task level.
+
+\paragraph{Limitations.} Models (i) and (iii) and several variants are one seed; differences of a few thousandths for them are not established. The regularized comparison uses my own code, which without
+regularization gives 0.850 mean AUC on the 3D datasets for single-task training (one seed) against 0.862 from the authors' code, mainly because of SynapseMNIST3D (0.729), where it selected the checkpoint at round 2.
+The comparisons in Tables~\ref{tab:twobytwo} and \ref{tab:reg} are therefore internal to one code base and should not be read against the paper's numbers. My 3D models take one input channel, whereas the step (b)
+3D runs used three copies of it. The consistency loss, shared batch normalization and size-scaled weight decay from the design were not tested. No hyperparameter was tuned.
+
+\FloatBarrier
+\section{Conclusions and future work}
+
+Steps (a) and (b) are complete: 90 runs with the authors' code, with ChestMNIST inside the 1\% target and 27 of 36 metric means within 0.01 of the paper. For step (c) I designed, implemented and trained one
+model for the 2D datasets, one for the 3D datasets and one for all 18. The 2D model matches single-task training; the 3D model does so once regularized and is steadier across seeds; the 18-dataset model
+keeps the 2D performance and is not yet at single-task level on 3D. The performance spreadsheet is filled in for P1 to P4 with the unregularized joint models, and its Notes sheet gives the regularized 3D results.
+
+The next experiments, in order: retrain the 18-dataset model with the weight decay and augmentation that fixed the 3D model; replace ACS with 3D convolutions for the datasets where ACS is weak, or feed
+SynapseMNIST3D as slices; run the 2D and 18-dataset models at three or more seeds; then test the consistency loss between student and teacher.
+
+\begin{thebibliography}{99}\small
+\bibitem{medmnist} J. Yang, R. Shi, D. Wei, et al. MedMNIST v2: a large-scale lightweight benchmark for 2D and 3D biomedical image classification. \emph{Scientific Data} 10:41, 2023. \href{https://doi.org/10.1038/s41597-022-01721-8}{doi:10.1038/s41597-022-01721-8}
+\bibitem{ark} D. Ma, J. Pang, M. B. Gotway, J. Liang. Foundation Ark: accruing and reusing knowledge for superior and robust performance. \emph{MICCAI}, 2023. \href{https://doi.org/10.1007/978-3-031-43907-0_62}{doi:10.1007/978-3-031-43907-0\_62}
+\bibitem{foundationx} N. U. Islam, et al. Foundation X: integrating classification, localization, and segmentation through lock-release pretraining strategy for chest X-ray analysis. \emph{WACV}, 2025. \href{https://doi.org/10.1109/wacv61041.2025.00359}{doi:10.1109/wacv61041.2025.00359}
+\bibitem{omnivore} R. Girdhar, et al. Omnivore: a single model for many visual modalities. \emph{CVPR}, 2022. \href{https://doi.org/10.1109/cvpr52688.2022.01563}{doi:10.1109/cvpr52688.2022.01563}
+\bibitem{umedpt} R. Sch\"afer, et al. Overcoming data scarcity in biomedical imaging with a foundational multi-task model. \emph{Nature Computational Science}, 2024. \href{https://doi.org/10.1038/s43588-024-00662-z}{doi:10.1038/s43588-024-00662-z}
+\bibitem{dsbn} W.-G. Chang, et al. Domain-specific batch normalization for unsupervised domain adaptation. \emph{CVPR}, 2019. \href{https://doi.org/10.1109/CVPR.2019.00753}{doi:10.1109/CVPR.2019.00753}
+\bibitem{adapters} S.-A. Rebuffi, H. Bilen, A. Vedaldi. Learning multiple visual domains with residual adapters. \emph{NeurIPS}, 2017. \href{https://doi.org/10.48550/arXiv.1705.08045}{arXiv:1705.08045}
+\bibitem{unimiss} Y. Xie, J. Zhang, Y. Xia, Q. Wu. UniMiSS: universal medical self-supervised learning via breaking dimensionality barrier. \emph{ECCV}, 2022. \href{https://doi.org/10.1007/978-3-031-19803-8_33}{doi:10.1007/978-3-031-19803-8\_33}
+\bibitem{acs} J. Yang, X. Huang, Y. He, et al. Reinventing 2D convolutions for 3D images. \emph{IEEE Journal of Biomedical and Health Informatics}, 2021. \href{https://doi.org/10.1109/jbhi.2021.3049452}{doi:10.1109/jbhi.2021.3049452}
+\bibitem{gavril} \c{S}.-D. Gavril, A. Arhire, A. Iftene. A shared-backbone approach for multi-task MedMNIST classification. 2026. \href{https://doi.org/10.48550/arXiv.2609.06838}{arXiv:2609.06838}
+\bibitem{mopet} S. Doerrich, et al. MoPET: parameter-efficient mixture-of-experts for unified medical image classification. 2026. \href{https://doi.org/10.48550/arXiv.2607.29462}{arXiv:2607.29462}
+\bibitem{huang} S. Huang. Bridging heterogeneous medical datasets via mixture-of-specialists adapters for unified medical image classification. \emph{MICCAI}, 2026. \href{https://doi.org/10.1007/978-3-032-38072-2_6}{doi:10.1007/978-3-032-38072-2\_6}
+\end{thebibliography}
+
+\appendix
+\section{All 90 runs}\label{app:runs}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Test AUC and accuracy for every run.}
+\begin{tabular}{llrrrrr}
+\toprule
+Dataset & Metric & Run 1 & Run 2 & Run 3 & Run 4 & Run 5 \\
+\midrule
+PathMNIST & AUC & 0.99087 & 0.99174 & 0.99000 & 0.99058 & 0.98989 \\
+ & ACC & 0.87298 & 0.88315 & 0.89499 & 0.88997 & 0.89749 \\
+ChestMNIST & AUC & 0.76843 & 0.77814 & 0.76466 & 0.77102 & 0.77249 \\
+ & ACC & 0.94774 & 0.94707 & 0.94776 & 0.94733 & 0.94700 \\
+DermaMNIST & AUC & 0.90554 & 0.90753 & 0.90557 & 0.91225 & 0.90752 \\
+ & ACC & 0.73865 & 0.73416 & 0.73267 & 0.72319 & 0.71571 \\
+OCTMNIST & AUC & 0.95933 & 0.95695 & 0.95843 & 0.96013 & 0.95629 \\
+ & ACC & 0.75200 & 0.76700 & 0.77100 & 0.76900 & 0.75700 \\
+PneumoniaMNIST & AUC & 0.95232 & 0.93087 & 0.96224 & 0.95302 & 0.95471 \\
+ & ACC & 0.82853 & 0.82692 & 0.87179 & 0.86378 & 0.83494 \\
+RetinaMNIST & AUC & 0.70245 & 0.70559 & 0.73075 & 0.67757 & 0.71743 \\
+ & ACC & 0.50000 & 0.50250 & 0.53000 & 0.45500 & 0.51250 \\
+BreastMNIST & AUC & 0.83375 & 0.86069 & 0.87865 & 0.88200 & 0.82080 \\
+ & ACC & 0.78846 & 0.83333 & 0.83333 & 0.85897 & 0.75641 \\
+BloodMNIST & AUC & 0.99712 & 0.99740 & 0.99789 & 0.99750 & 0.99745 \\
+ & ACC & 0.94446 & 0.95732 & 0.95761 & 0.95761 & 0.95849 \\
+TissueMNIST & AUC & 0.93248 & 0.92768 & 0.92870 & 0.92783 & 0.93208 \\
+ & ACC & 0.67959 & 0.66451 & 0.67906 & 0.66923 & 0.67682 \\
+OrganAMNIST & AUC & 0.99661 & 0.99734 & 0.99567 & 0.99729 & 0.99752 \\
+ & ACC & 0.93498 & 0.93852 & 0.92586 & 0.93801 & 0.93649 \\
+OrganCMNIST & AUC & 0.99250 & 0.99448 & 0.99409 & 0.99272 & 0.99383 \\
+ & ACC & 0.90105 & 0.91018 & 0.91614 & 0.91687 & 0.92125 \\
+OrganSMNIST & AUC & 0.97620 & 0.97253 & 0.97286 & 0.97346 & 0.97485 \\
+ & ACC & 0.77512 & 0.77116 & 0.74283 & 0.77852 & 0.78804 \\
+\midrule
+OrganMNIST3D & AUC & 0.99517 & 0.99346 & 0.99564 & 0.99359 & 0.99607 \\
+ & ACC & 0.89672 & 0.90164 & 0.91148 & 0.87541 & 0.90656 \\
+NoduleMNIST3D & AUC & 0.90600 & 0.84858 & 0.87360 & 0.86808 & 0.89012 \\
+ & ACC & 0.84839 & 0.85161 & 0.86774 & 0.83548 & 0.83226 \\
+AdrenalMNIST3D & AUC & 0.88203 & 0.82640 & 0.86862 & 0.83685 & 0.86260 \\
+ & ACC & 0.78523 & 0.82215 & 0.70470 & 0.80201 & 0.67450 \\
+FractureMNIST3D & AUC & 0.69175 & 0.76414 & 0.71365 & 0.68636 & 0.74932 \\
+ & ACC & 0.50417 & 0.53333 & 0.53333 & 0.51250 & 0.54167 \\
+VesselMNIST3D & AUC & 0.82088 & 0.86794 & 0.89387 & 0.92852 & 0.87501 \\
+ & ACC & 0.87696 & 0.91361 & 0.92147 & 0.93979 & 0.89005 \\
+SynapseMNIST3D & AUC & 0.89398 & 0.88405 & 0.74256 & 0.80760 & 0.90750 \\
+ & ACC & 0.81534 & 0.82102 & 0.76705 & 0.78409 & 0.86932 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

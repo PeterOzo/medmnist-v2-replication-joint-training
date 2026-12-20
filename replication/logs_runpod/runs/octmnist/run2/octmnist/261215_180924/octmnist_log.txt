@@ -1,0 +1,4 @@
+octmnist
+train  auc: 0.99999  acc: 0.99770
+val  auc: 0.97984  acc: 0.93510
+test  auc: 0.95695  acc: 0.76700

@@ -1,0 +1,145 @@
+run,setting,dataset,student_test_auc,student_test_acc,teacher_test_auc,teacher_test_acc
+j12_mixed_seed1,"(i) one 2D model, mixed schedule",PathMNIST,0.98727,0.8695,0.9863,0.888
+j12_mixed_seed1,"(i) one 2D model, mixed schedule",ChestMNIST,0.76017,0.9479,0.757,0.9478
+j12_mixed_seed1,"(i) one 2D model, mixed schedule",DermaMNIST,0.90409,0.7451,0.9133,0.7481
+j12_mixed_seed1,"(i) one 2D model, mixed schedule",OCTMNIST,0.96722,0.793,0.971,0.804
+j12_mixed_seed1,"(i) one 2D model, mixed schedule",PneumoniaMNIST,0.95951,0.859,0.9527,0.8333
+j12_mixed_seed1,"(i) one 2D model, mixed schedule",RetinaMNIST,0.70447,0.5025,0.7078,0.485
+j12_mixed_seed1,"(i) one 2D model, mixed schedule",BreastMNIST,0.87082,0.8461,0.8798,0.8397
+j12_mixed_seed1,"(i) one 2D model, mixed schedule",BloodMNIST,0.99763,0.9591,0.9979,0.962
+j12_mixed_seed1,"(i) one 2D model, mixed schedule",TissueMNIST,0.93102,0.682,0.9341,0.6932
+j12_mixed_seed1,"(i) one 2D model, mixed schedule",OrganAMNIST,0.99782,0.9453,0.9978,0.9437
+j12_mixed_seed1,"(i) one 2D model, mixed schedule",OrganCMNIST,0.99516,0.9281,0.9955,0.9294
+j12_mixed_seed1,"(i) one 2D model, mixed schedule",OrganSMNIST,0.97738,0.8063,0.9791,0.8116
+j12_cyclic_seed1,"(i) one 2D model, cyclic schedule",PathMNIST,0.9817,0.9183,0.982,0.8882
+j12_cyclic_seed1,"(i) one 2D model, cyclic schedule",ChestMNIST,0.7684,0.9476,0.7693,0.9479
+j12_cyclic_seed1,"(i) one 2D model, cyclic schedule",DermaMNIST,0.9062,0.7397,0.9086,0.7421
+j12_cyclic_seed1,"(i) one 2D model, cyclic schedule",OCTMNIST,0.9454,0.74,0.9533,0.755
+j12_cyclic_seed1,"(i) one 2D model, cyclic schedule",PneumoniaMNIST,0.9425,0.8478,0.948,0.8622
+j12_cyclic_seed1,"(i) one 2D model, cyclic schedule",RetinaMNIST,0.6965,0.495,0.6969,0.51
+j12_cyclic_seed1,"(i) one 2D model, cyclic schedule",BreastMNIST,0.903,0.8397,0.9035,0.8526
+j12_cyclic_seed1,"(i) one 2D model, cyclic schedule",BloodMNIST,0.9976,0.9617,0.9975,0.9608
+j12_cyclic_seed1,"(i) one 2D model, cyclic schedule",TissueMNIST,0.933,0.6915,0.9341,0.693
+j12_cyclic_seed1,"(i) one 2D model, cyclic schedule",OrganAMNIST,0.9978,0.9456,0.9978,0.9431
+j12_cyclic_seed1,"(i) one 2D model, cyclic schedule",OrganCMNIST,0.9948,0.9276,0.995,0.9245
+j12_cyclic_seed1,"(i) one 2D model, cyclic schedule",OrganSMNIST,0.9754,0.7988,0.9756,0.7998
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",PathMNIST,0.98576,0.8701,0.9725,0.8525
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",ChestMNIST,0.76234,0.9478,0.7188,0.9476
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",DermaMNIST,0.90313,0.7496,0.9198,0.7591
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",OCTMNIST,0.96428,0.782,0.9709,0.778
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",PneumoniaMNIST,0.95446,0.8526,0.9655,0.8846
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",RetinaMNIST,0.70527,0.505,0.7143,0.52
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",BreastMNIST,0.89703,0.859,0.876,0.8654
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",BloodMNIST,0.99732,0.955,0.9976,0.9535
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",TissueMNIST,0.93284,0.6883,0.9111,0.638
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",OrganAMNIST,0.99683,0.937,0.9975,0.9408
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",OrganCMNIST,0.99476,0.9184,0.9957,0.9265
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",OrganSMNIST,0.97552,0.8023,0.9796,0.8058
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",OrganMNIST3D,0.99705,0.9361,0.9959,0.923
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",NoduleMNIST3D,0.89021,0.8387,0.9177,0.8645
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",AdrenalMNIST3D,0.81403,0.8121,0.8573,0.8121
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",FractureMNIST3D,0.68643,0.5083,0.6601,0.45
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",VesselMNIST3D,0.87261,0.9136,0.8914,0.9031
+j18_mixed_seed1,"(iii) one model for all 18, tied 2D/ACS weights",SynapseMNIST3D,0.74935,0.7699,0.7694,0.7386
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,PathMNIST,0.9898,0.8981,0.9862,0.8773
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,ChestMNIST,0.7708,0.9478,0.7144,0.9475
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,DermaMNIST,0.9017,0.7297,0.927,0.7676
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,OCTMNIST,0.964,0.784,0.9729,0.786
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,PneumoniaMNIST,0.9568,0.8542,0.9724,0.8798
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,RetinaMNIST,0.7107,0.4775,0.706,0.4575
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,BreastMNIST,0.8828,0.8461,0.9234,0.8461
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,BloodMNIST,0.9976,0.9617,0.9976,0.9582
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,TissueMNIST,0.9326,0.6874,0.9167,0.6502
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,OrganAMNIST,0.9978,0.9414,0.998,0.9423
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,OrganCMNIST,0.9949,0.9232,0.9952,0.927
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,OrganSMNIST,0.976,0.8034,0.9808,0.8126
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,OrganMNIST3D,0.9931,0.9033,0.9925,0.9
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,NoduleMNIST3D,0.8357,0.8194,0.8614,0.8419
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,AdrenalMNIST3D,0.817,0.792,0.8779,0.8524
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,FractureMNIST3D,0.6408,0.5042,0.6851,0.4833
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,VesselMNIST3D,0.8972,0.9058,0.8939,0.9005
+j18untied_mixed_seed1,(iii) control: 2D and 3D trunks untied,SynapseMNIST3D,0.7024,0.7074,0.761,0.7671
+j6_mixed_seed1,"(ii) one 3D model, mixed",OrganMNIST3D,0.99545,0.9131,0.9947,0.8967
+j6_mixed_seed1,"(ii) one 3D model, mixed",NoduleMNIST3D,0.87754,0.8419,0.864,0.8548
+j6_mixed_seed1,"(ii) one 3D model, mixed",AdrenalMNIST3D,0.83643,0.7886,0.8683,0.8289
+j6_mixed_seed1,"(ii) one 3D model, mixed",FractureMNIST3D,0.65326,0.5083,0.6918,0.4458
+j6_mixed_seed1,"(ii) one 3D model, mixed",VesselMNIST3D,0.87367,0.911,0.857,0.856
+j6_mixed_seed1,"(ii) one 3D model, mixed",SynapseMNIST3D,0.82695,0.7869,0.8694,0.8239
+j6_mixed_seed2,"(ii) one 3D model, mixed",OrganMNIST3D,0.99044,0.8639,0.9941,0.9033
+j6_mixed_seed2,"(ii) one 3D model, mixed",NoduleMNIST3D,0.87443,0.7968,0.8994,0.8645
+j6_mixed_seed2,"(ii) one 3D model, mixed",AdrenalMNIST3D,0.82761,0.8188,0.852,0.792
+j6_mixed_seed2,"(ii) one 3D model, mixed",FractureMNIST3D,0.70317,0.4875,0.723,0.5417
+j6_mixed_seed2,"(ii) one 3D model, mixed",VesselMNIST3D,0.85902,0.8874,0.8765,0.8901
+j6_mixed_seed2,"(ii) one 3D model, mixed",SynapseMNIST3D,0.77391,0.5568,0.7889,0.7983
+j6_mixed_seed3,"(ii) one 3D model, mixed",OrganMNIST3D,0.99161,0.8918,0.9929,0.8984
+j6_mixed_seed3,"(ii) one 3D model, mixed",NoduleMNIST3D,0.86452,0.8452,0.8888,0.8807
+j6_mixed_seed3,"(ii) one 3D model, mixed",AdrenalMNIST3D,0.81606,0.7886,0.8868,0.8524
+j6_mixed_seed3,"(ii) one 3D model, mixed",FractureMNIST3D,0.65534,0.4708,0.7332,0.5583
+j6_mixed_seed3,"(ii) one 3D model, mixed",VesselMNIST3D,0.90828,0.9215,0.9109,0.9058
+j6_mixed_seed3,"(ii) one 3D model, mixed",SynapseMNIST3D,0.77583,0.7329,0.7642,0.7841
+j6acs_mixed_seed1,(ii) control: ACS convolutions,OrganMNIST3D,0.9942,0.9066,0.991,0.8885
+j6acs_mixed_seed1,(ii) control: ACS convolutions,NoduleMNIST3D,0.883,0.8581,0.9071,0.8581
+j6acs_mixed_seed1,(ii) control: ACS convolutions,AdrenalMNIST3D,0.7838,0.8054,0.8687,0.8322
+j6acs_mixed_seed1,(ii) control: ACS convolutions,FractureMNIST3D,0.6459,0.4792,0.6918,0.5208
+j6acs_mixed_seed1,(ii) control: ACS convolutions,VesselMNIST3D,0.8248,0.8979,0.8539,0.8874
+j6acs_mixed_seed1,(ii) control: ACS convolutions,SynapseMNIST3D,0.7758,0.7756,0.774,0.7557
+j6_cyclic_seed1,"(ii) one 3D model, cyclic",OrganMNIST3D,0.9957,0.9164,0.97,0.6623
+j6_cyclic_seed1,"(ii) one 3D model, cyclic",NoduleMNIST3D,0.8739,0.8452,0.8607,0.8613
+j6_cyclic_seed1,"(ii) one 3D model, cyclic",AdrenalMNIST3D,0.8075,0.802,0.8817,0.245
+j6_cyclic_seed1,"(ii) one 3D model, cyclic",FractureMNIST3D,0.6445,0.4958,0.7248,0.5458
+j6_cyclic_seed1,"(ii) one 3D model, cyclic",VesselMNIST3D,0.9218,0.9372,0.8692,0.9005
+j6_cyclic_seed1,"(ii) one 3D model, cyclic",SynapseMNIST3D,0.7794,0.7813,0.7612,0.7528
+j6_reg_seed1,(ii) + weight decay and augmentation,OrganMNIST3D,0.99719,0.9344,0.9974,0.9344
+j6_reg_seed1,(ii) + weight decay and augmentation,NoduleMNIST3D,0.93007,0.8645,0.9329,0.8645
+j6_reg_seed1,(ii) + weight decay and augmentation,AdrenalMNIST3D,0.90102,0.849,0.9032,0.849
+j6_reg_seed1,(ii) + weight decay and augmentation,FractureMNIST3D,0.79731,0.6,0.7985,0.5958
+j6_reg_seed1,(ii) + weight decay and augmentation,VesselMNIST3D,0.94841,0.945,0.9523,0.9424
+j6_reg_seed1,(ii) + weight decay and augmentation,SynapseMNIST3D,0.9429,0.8949,0.9434,0.9006
+j6_reg_seed2,(ii) + weight decay and augmentation,OrganMNIST3D,0.99765,0.9213,0.9976,0.9246
+j6_reg_seed2,(ii) + weight decay and augmentation,NoduleMNIST3D,0.93464,0.8807,0.9365,0.8839
+j6_reg_seed2,(ii) + weight decay and augmentation,AdrenalMNIST3D,0.90497,0.8356,0.9069,0.849
+j6_reg_seed2,(ii) + weight decay and augmentation,FractureMNIST3D,0.78408,0.575,0.7858,0.5708
+j6_reg_seed2,(ii) + weight decay and augmentation,VesselMNIST3D,0.95706,0.9555,0.9546,0.9529
+j6_reg_seed2,(ii) + weight decay and augmentation,SynapseMNIST3D,0.95755,0.9148,0.9568,0.9233
+j6_reg_seed3,(ii) + weight decay and augmentation,OrganMNIST3D,0.99774,0.9328,0.9979,0.9312
+j6_reg_seed3,(ii) + weight decay and augmentation,NoduleMNIST3D,0.92403,0.8677,0.9256,0.8548
+j6_reg_seed3,(ii) + weight decay and augmentation,AdrenalMNIST3D,0.90545,0.8557,0.9044,0.849
+j6_reg_seed3,(ii) + weight decay and augmentation,FractureMNIST3D,0.77721,0.5958,0.773,0.5875
+j6_reg_seed3,(ii) + weight decay and augmentation,VesselMNIST3D,0.96309,0.9686,0.9635,0.9634
+j6_reg_seed3,(ii) + weight decay and augmentation,SynapseMNIST3D,0.93459,0.9006,0.935,0.8977
+j6_dstop_seed1,(ii) + per-dataset stopping,OrganMNIST3D,0.9913,0.8443,0.9943,0.9115
+j6_dstop_seed1,(ii) + per-dataset stopping,NoduleMNIST3D,0.8398,0.8355,0.8914,0.8774
+j6_dstop_seed1,(ii) + per-dataset stopping,AdrenalMNIST3D,0.8814,0.8456,0.8846,0.8322
+j6_dstop_seed1,(ii) + per-dataset stopping,FractureMNIST3D,0.7016,0.5125,0.7304,0.4875
+j6_dstop_seed1,(ii) + per-dataset stopping,VesselMNIST3D,0.9305,0.9293,0.9163,0.9031
+j6_dstop_seed1,(ii) + per-dataset stopping,SynapseMNIST3D,0.7505,0.7614,0.8189,0.7756
+j6_reg_dstop_seed1,"(ii) + weight decay, augmentation and per-dataset stopping",OrganMNIST3D,0.9805,0.7869,0.9959,0.923
+j6_reg_dstop_seed1,"(ii) + weight decay, augmentation and per-dataset stopping",NoduleMNIST3D,0.8634,0.7903,0.8891,0.8839
+j6_reg_dstop_seed1,"(ii) + weight decay, augmentation and per-dataset stopping",AdrenalMNIST3D,0.8817,0.8322,0.8856,0.7987
+j6_reg_dstop_seed1,"(ii) + weight decay, augmentation and per-dataset stopping",FractureMNIST3D,0.7723,0.55,0.7864,0.5625
+j6_reg_dstop_seed1,"(ii) + weight decay, augmentation and per-dataset stopping",VesselMNIST3D,0.9228,0.9319,0.9515,0.9293
+j6_reg_dstop_seed1,"(ii) + weight decay, augmentation and per-dataset stopping",SynapseMNIST3D,0.8054,0.7898,0.8429,0.7585
+single_plain_adrenalmnist3d_seed1,"single-task, this code, no regularisation",AdrenalMNIST3D,0.8045,0.4463,0.7861,0.2315
+single_plain_fracturemnist3d_seed1,"single-task, this code, no regularisation",FractureMNIST3D,0.7545,0.5208,0.6353,0.4458
+single_plain_nodulemnist3d_seed1,"single-task, this code, no regularisation",NoduleMNIST3D,0.8917,0.8484,0.8772,0.8548
+single_plain_organmnist3d_seed1,"single-task, this code, no regularisation",OrganMNIST3D,0.9965,0.9213,0.995,0.9016
+single_plain_synapsemnist3d_seed1,"single-task, this code, no regularisation",SynapseMNIST3D,0.7293,0.7301,0.6846,0.7131
+single_plain_vesselmnist3d_seed1,"single-task, this code, no regularisation",VesselMNIST3D,0.9256,0.9084,0.9072,0.9188
+single_reg_adrenalmnist3d_seed1,"single-task, this code, weight decay and augmentation",AdrenalMNIST3D,0.90168,0.8255,0.879,0.2315
+single_reg_fracturemnist3d_seed1,"single-task, this code, weight decay and augmentation",FractureMNIST3D,0.80537,0.6125,0.8008,0.5875
+single_reg_nodulemnist3d_seed1,"single-task, this code, weight decay and augmentation",NoduleMNIST3D,0.86519,0.8677,0.9083,0.8807
+single_reg_organmnist3d_seed1,"single-task, this code, weight decay and augmentation",OrganMNIST3D,0.9951,0.8918,0.9986,0.9426
+single_reg_synapsemnist3d_seed1,"single-task, this code, weight decay and augmentation",SynapseMNIST3D,0.9665,0.9204,0.9711,0.9261
+single_reg_vesselmnist3d_seed1,"single-task, this code, weight decay and augmentation",VesselMNIST3D,0.94581,0.9424,0.9505,0.945
+single_reg_adrenalmnist3d_seed2,"single-task, this code, weight decay and augmentation",AdrenalMNIST3D,0.90501,0.8423,0.8584,0.2315
+single_reg_fracturemnist3d_seed2,"single-task, this code, weight decay and augmentation",FractureMNIST3D,0.76243,0.5583,0.8159,0.6292
+single_reg_nodulemnist3d_seed2,"single-task, this code, weight decay and augmentation",NoduleMNIST3D,0.9314,0.8774,0.9222,0.8774
+single_reg_organmnist3d_seed2,"single-task, this code, weight decay and augmentation",OrganMNIST3D,0.99424,0.8951,0.9987,0.9541
+single_reg_synapsemnist3d_seed2,"single-task, this code, weight decay and augmentation",SynapseMNIST3D,0.97338,0.9233,0.9756,0.929
+single_reg_vesselmnist3d_seed2,"single-task, this code, weight decay and augmentation",VesselMNIST3D,0.93654,0.9424,0.9497,0.945
+single_reg_adrenalmnist3d_seed3,"single-task, this code, weight decay and augmentation",AdrenalMNIST3D,0.80077,0.7785,0.9083,0.8289
+single_reg_fracturemnist3d_seed3,"single-task, this code, weight decay and augmentation",FractureMNIST3D,0.77372,0.5917,0.7916,0.6125
+single_reg_nodulemnist3d_seed3,"single-task, this code, weight decay and augmentation",NoduleMNIST3D,0.93598,0.8742,0.9346,0.8774
+single_reg_organmnist3d_seed3,"single-task, this code, weight decay and augmentation",OrganMNIST3D,0.99511,0.9016,0.997,0.923
+single_reg_synapsemnist3d_seed3,"single-task, this code, weight decay and augmentation",SynapseMNIST3D,0.97098,0.9119,0.9658,0.9261
+single_reg_vesselmnist3d_seed3,"single-task, this code, weight decay and augmentation",VesselMNIST3D,0.91274,0.9215,0.9281,0.9136

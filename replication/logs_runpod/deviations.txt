@@ -1,0 +1,3 @@
+Rented machine (NVIDIA A100 80GB PCIe): the container reports 128 CPU cores; PyTorch thread count limited to 6 through OMP_NUM_THREADS and related environment variables. The authors' training scripts are unchanged.
+Rented machine (NVIDIA A100 80GB PCIe): the container reports 252 CPU cores; PyTorch thread count limited to 6 through OMP_NUM_THREADS and related environment variables. The authors' training scripts are unchanged.
+Rented machine (NVIDIA A100 80GB PCIe): the container reports 112 CPU cores; PyTorch thread count limited to 6 through OMP_NUM_THREADS and related environment variables. The authors' training scripts are unchanged.

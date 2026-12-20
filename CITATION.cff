@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this code or these results, please cite this repository and the MedMNIST v2 paper."
+title: "MedMNIST v2: replication and one model for all 18 datasets"
+authors:
+  - family-names: Ozo-ogueji
+    given-names: Peter Chika
+    orcid: "https://orcid.org/0009-0003-7898-4644"
+date-released: 2026-12-19
+references:
+  - type: article
+    title: "MedMNIST v2: a large-scale lightweight benchmark for 2D and 3D biomedical image classification"
+    authors:
+      - family-names: Yang
+        given-names: Jiancheng
+    journal: "Scientific Data"
+    year: 2023
+    doi: 10.1038/s41597-022-01721-8

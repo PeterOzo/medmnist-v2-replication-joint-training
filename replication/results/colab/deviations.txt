@@ -1,0 +1,1 @@
+ACSConv 0.1.1, acsconv/converters/base_converter.py: added 'bias' to the list of BatchNorm constructor arguments that are not copied, for compatibility with torch 2.14.1+cu130. BatchNorm keeps its default affine bias; the authors' training scripts are unchanged.

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+/joint_training/runs/
+*.pth
+*.pt
+*.npz
+.DS_Store
+report/*.aux
+report/*.log
+report/*.out
